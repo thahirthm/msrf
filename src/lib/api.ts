@@ -7,21 +7,25 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1"
 ).replace(/\/+$/, "");
 
+/** A programme type (e.g. "Day Scholar Program"), shown on the Programmes page and in the enquiry form. */
 export type Programme = {
   id: string;
   slug: string;
   title: string;
-  ageGroup: string;
   description: string;
-  duration: string | null;
-  trainingDays: string | null;
-  coachLabel: string | null;
-  benefits: string[];
-  /** Event date ("YYYY-MM-DD"); programmes with a date appear in the home page "Upcoming" list. */
-  date?: string | null;
-  place?: string | null;
-  kind?: string | null;
-  registrationUrl?: string | null;
+};
+
+/** A camp, trial or visit. The API returns only events that have not ended yet, soonest first. */
+export type SiteEvent = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  /** "YYYY-MM-DD" */
+  startDate: string;
+  /** "YYYY-MM-DD", on or after startDate. */
+  endDate: string;
+  photoUrl: string | null;
 };
 
 export type TeamMember = {
@@ -132,6 +136,7 @@ const postForm = <T>(path: string, data: FormData) =>
 
 export const api = {
   programmes: () => request<Programme[]>("/public/programmes"),
+  events: () => request<SiteEvent[]>("/public/events"),
   teamMembers: () => request<TeamMember[]>("/public/team-members"),
   galleryCategories: () => request<string[]>("/public/gallery-categories"),
   galleryItems: (params: { page: number; pageSize: number; category?: string | undefined }) => {

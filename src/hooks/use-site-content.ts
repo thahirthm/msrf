@@ -14,6 +14,14 @@ export function useProgrammes() {
   });
 }
 
+export function useEvents() {
+  return useQuery({
+    queryKey: ["public", "events"],
+    queryFn: api.events,
+    staleTime: STALE_TIME,
+  });
+}
+
 export function useTeamMembers() {
   return useQuery({
     queryKey: ["public", "team-members"],
