@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Reveal } from "@/components/site/Reveal";
 import { Section, SectionHead } from "@/components/site/Primitives";
 import { PageHero } from "@/components/site/PageHero";
-import { useProgrammes } from "@/hooks/use-site-content";
+import { useEvents, useProgrammes } from "@/hooks/use-site-content";
 import { ApiError, api } from "@/lib/api";
 import { club, img } from "@/lib/site-data";
 
@@ -18,8 +18,11 @@ function Contact() {
   const [error, setError] = useState<string | null>(null);
   const [programmeId, setProgrammeId] = useState("");
   const { data: programs, isPending: programmesLoading } = useProgrammes();
+  const { data: events, isPending: eventsLoading } = useEvents();
+  const choicesLoading = programmesLoading || eventsLoading;
 
-  // "Enquire" links on programme cards pass ?programme=<id>. Read it here rather than with
+  // "Enquire" links on programme cards and "Register" links on events pass ?programme=<id>
+  // (a programme type or an event id; the API accepts either). Read it here rather than with
   // useSearchParams so the page can still be prerendered without a Suspense boundary.
   useEffect(() => {
     const preselected = new URLSearchParams(window.location.search).get("programme");
@@ -38,8 +41,11 @@ function Contact() {
         playerName: text("playerName") || null,
         phone: text("phone"),
         email: text("email") || null,
-        // Ignore a stale ?programme= id that is not an active programme.
-        programmeId: programs?.some((p) => p.id === programmeId) ? programmeId : null,
+        // Ignore a stale ?programme= id that is not an active programme or a current event.
+        programmeId:
+          programs?.some((p) => p.id === programmeId) || events?.some((e) => e.id === programmeId)
+            ? programmeId
+            : null,
         message: text("message"),
       });
       setSent(true);
@@ -122,19 +128,32 @@ function Contact() {
                   />
                 </label>
                 <label className="text-sm sm:col-span-2">
-                  <span className="text-muted-foreground">Programme of interest</span>
+                  <span className="text-muted-foreground">Programme or event of interest</span>
                   <select
                     name="programmeId"
                     value={programmeId}
                     onChange={(event) => setProgrammeId(event.target.value)}
                     className="mt-2 w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm outline-none transition-colors focus:border-accent"
                   >
-                    <option value="">{programmesLoading ? "Loading programmes…" : "Not sure yet"}</option>
-                    {programs?.map((program) => (
-                      <option key={program.id} value={program.id}>
-                        {program.title} · {program.ageGroup}
-                      </option>
-                    ))}
+                    <option value="">{choicesLoading ? "Loading programmes…" : "Not sure yet"}</option>
+                    {programs?.length ? (
+                      <optgroup label="Programmes">
+                        {programs.map((program) => (
+                          <option key={program.id} value={program.id}>
+                            {program.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                    {events?.length ? (
+                      <optgroup label="Upcoming events">
+                        {events.map((event) => (
+                          <option key={event.id} value={event.id}>
+                            {event.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
                   </select>
                 </label>
                 <label className="text-sm sm:col-span-2">

@@ -41,7 +41,7 @@ function Programs() {
             <Reveal key={program.id} delay={(index % 3) * 90}>
               <article className="glass lift flex h-full flex-col rounded-3xl p-8">
                 <div className="flex items-start justify-between gap-4">
-                  <p className="eyebrow">{program.ageGroup}</p>
+                  <p className="eyebrow">Programme</p>
                 </div>
                 <h2 className="mt-5 text-2xl">{program.title}</h2>
                 <p className="mt-4 text-sm text-muted-foreground">{program.description}</p>

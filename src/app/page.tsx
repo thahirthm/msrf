@@ -8,7 +8,8 @@ import { Reveal } from "@/components/site/Reveal";
 import type { RevealPreset } from "@/components/site/Reveal";
 import { PaymentSection } from "@/components/site/PaymentSection";
 import { ActionLink, ContentStatus, Eyebrow, Section, SectionHead, StatBlock, BallIcon } from "@/components/site/Primitives";
-import { useProgrammes, useTeamMembers } from "@/hooks/use-site-content";
+import { useEvents, useProgrammes, useTeamMembers } from "@/hooks/use-site-content";
+import type { SiteEvent } from "@/lib/api";
 import {
   club,
   heroStats,
@@ -21,13 +22,25 @@ import {
 
 export default Home;
 
+const shortDate = (iso: string, withYear = false) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
+  });
+
+/** "05 Dec 2026", or "05 Dec – 18 Dec 2026" for a multi-day event. */
+function eventDates(event: SiteEvent): string {
+  if (event.startDate === event.endDate) return shortDate(event.startDate, true);
+  return `${shortDate(event.startDate)} – ${shortDate(event.endDate, true)}`;
+}
+
 function Home() {
   const programmes = useProgrammes();
-  // Programmes with a date from today on, soonest first, shown as upcoming events.
+  // Events that have not ended yet (ongoing or upcoming), soonest first, as sent by the API.
+  const upcoming = useEvents();
+  const events = upcoming.data ?? [];
   const today = new Date().toLocaleDateString("en-CA");
-  const events = (programmes.data ?? [])
-    .filter((p) => p.date && p.date >= today)
-    .sort((a, b) => a.date!.localeCompare(b.date!));
   const team = useTeamMembers();
 
   return (
@@ -200,7 +213,7 @@ function Home() {
           {programmes.data?.slice(0, 3).map((program, index) => (
             <Reveal key={program.id} delay={index * 100}>
               <article className="glass lift flex h-full flex-col rounded-3xl p-8">
-                <Eyebrow>{program.ageGroup}</Eyebrow>
+                <Eyebrow>Programme</Eyebrow>
                 <h3 className="mt-4 text-2xl">{program.title}</h3>
                 <p className="mt-4 text-sm text-muted-foreground">{program.description}</p>
                 <Link
@@ -313,10 +326,10 @@ function Home() {
             <SectionHead eyebrow="Upcoming" title="Camps, trials and Argentina visits" />
           </Reveal>
         </div>
-        {programmes.isPending ? (
+        {upcoming.isPending ? (
           <ContentStatus className="mt-14">Loading upcoming events…</ContentStatus>
-        ) : programmes.isError ? (
-          <ContentStatus tone="error" className="mt-14" onRetry={() => programmes.refetch()}>
+        ) : upcoming.isError ? (
+          <ContentStatus tone="error" className="mt-14" onRetry={() => upcoming.refetch()}>
             We couldn&apos;t load the upcoming events right now.
           </ContentStatus>
         ) : events.length === 0 ? (
@@ -354,15 +367,22 @@ function Home() {
                 href={`/contact?programme=${event.id}`}
                 className="group flex flex-wrap items-center justify-between gap-6 py-8 transition-colors hover:bg-surface"
               >
-                <div className="flex items-center gap-8">
-                  <span className="font-[family-name:var(--font-display)] text-sm font-bold tracking-[0.2em] text-accent">
-                    {new Date(`${event.date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-8">
+                  <span className="shrink-0 whitespace-nowrap sm:w-24 font-[family-name:var(--font-display)] text-sm font-bold tracking-[0.2em] text-accent">
+                    {event.startDate <= today ? "NOW ON" : shortDate(event.startDate).toUpperCase()}
                   </span>
-                  <div>
+                  {event.photoUrl ? (
+                    <img
+                      src={event.photoUrl}
+                      alt=""
+                      loading="lazy"
+                      className="hidden h-16 w-24 shrink-0 rounded-xl border border-border object-cover sm:block"
+                    />
+                  ) : null}
+                  <div className="min-w-0">
                     <h3 className="text-xl">{event.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {[event.kind ?? event.ageGroup, event.place].filter(Boolean).join(" · ")}
-                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">{eventDates(event)}</p>
+                    <p className="mt-1 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{event.description}</p>
                   </div>
                 </div>
                 <span className="text-sm font-semibold text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-accent">
